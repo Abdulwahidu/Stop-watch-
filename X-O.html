@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic-Tac-Toe</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #222;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0; 
+    min-height: 100vh;
+    justify-content: center;
+  }
+
+  h1 {
+    margin-bottom: 10px;
+  }
+
+  #mode-select {
+    margin-bottom: 20px;
+  }
+
+  #game-status {
+    margin-bottom: 15px;
+    font-size: 1.2rem;
+    min-height: 24px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 8px;
+  }
+
+  .cell {
+    background: #333;
+    border-radius: 10px;
+    font-size: 3rem;
+    color: #eee;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s;
+  }
+
+  .cell:hover:not(.disabled) {
+    background-color: #444;
+  }
+
+  .disabled {
+    pointer-events: none;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 10px 25px;
+    background-color: #4caf50;
+    border: none;
+    color: white;
+    font-size: 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+
+  button:hover {
+    background-color: #45a049;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tic-Tac-Toe</h1>
+
+<select id="mode-select">
+  <option value="2player">2 Player</option>
+  <option value="1player">1 Player (vs Bot)</option>
+</select>
+
+<div id="game-status"></div>
+
+<div class="board" id="board">
+  <div class="cell" data-index="0"></div>
+  <div class="cell" data-index="1"></div>
+  <div class="cell" data-index="2"></div>
+  <div class="cell" data-index="3"></div>
+  <div class="cell" data-index="4"></div>
+  <div class="cell" data-index="5"></div>
+  <div class="cell" data-index="6"></div>
+  <div class="cell" data-index="7"></div>
+  <div class="cell" data-index="8"></div>
+</div>
+
+<button id="restart-btn">Restart Game</button>
+
+<script>
+  const boardElem = document.getElementById('board');
+  const statusElem = document.getElementById('game-status');
+  const restartBtn = document.getElementById('restart-btn');
+  const modeSelect = document.getElementById('mode-select');
+
+  let board = ['', '', '', '', '', '', '', '', ''];
+  let currentPlayer = 'X';
+  let gameActive = true;
+  let mode = '2player'; 
+
+  const winningConditions = [
+    [0,1,2], [3,4,5], [6,7,8], 
+    [0,3,6], [1,4,7], [2,5,8], 
+    [0,4,8], [2,4,6]           
+  ];
+
+  function handleCellClick(e) {
+    const index = e.target.getAttribute('data-index');
+    if (board[index] !== '' || !gameActive) return;
+
+    makeMove(index, currentPlayer);
+
+    if (checkWin(currentPlayer)) {
+      statusElem.textContent = `Player ${currentPlayer} wins! 🎉`;
+      gameActive = false;
+      disableBoard();
+      return;
+    }
+
+    if (isDraw()) {
+      statusElem.textContent = "It's a draw!";
+      gameActive = false;
+      disableBoard();
+      return;
+    }
+
+    switchPlayer();
+
+    if (mode === '1player' && currentPlayer === 'O' && gameActive) {
+
+      statusElem.textContent = "Bot's turn...";
+      disableBoard();
+      setTimeout(() => {
+        botMove();
+        if (checkWin(currentPlayer)) {
+          statusElem.textContent = "Bot (O) wins! 🤖";
+          gameActive = false;
+          disableBoard();
+          return;
+        }
+        if (isDraw()) {
+          statusElem.textContent = "It's a draw!";
+          gameActive = false;
+          disableBoard();
+          return;
+        }
+        switchPlayer();
+        statusElem.textContent = `Player ${currentPlayer}'s turn`;
+        enableBoard();
+      }, 700);
+    } else {
+      statusElem.textContent = `Player ${currentPlayer}'s turn`;
+    }
+  }
+
+  function makeMove(index, player) {
+    board[index] = player;
+    const cell = boardElem.querySelector(`.cell[data-index='${index}']`);
+    cell.textContent = player;
+    cell.classList.add('disabled');
+  }
+
+  function switchPlayer() {
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  }
+
+  function checkWin(player) {
+    return winningConditions.some(condition => 
+      condition.every(index => board[index] === player)
+    );
+  }
+
+  function isDraw() {
+    return board.every(cell => cell !== '');
+  }
+
+  function disableBoard() {
+    boardElem.querySelectorAll('.cell').forEach(cell => {
+      cell.classList.add('disabled');
+    });
+  }
+
+  function enableBoard() {
+    boardElem.querySelectorAll('.cell').forEach((cell, i) => {
+      if (board[i] === '') {
+        cell.classList.remove('disabled');
+      }
+    });
+  }
+
+  function botMove() {
+
+    let availableIndices = board
+      .map((cell, index) => cell === '' ? index : null)
+      .filter(i => i !== null);
+
+    if (availableIndices.length === 0) return;
+
+
+    const randomIndex = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+    makeMove(randomIndex, 'O');
+  }
+
+  function restartGame() {
+    board = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    gameActive = true;
+    statusElem.textContent = `Player ${currentPlayer}'s turn`;
+    boardElem.querySelectorAll('.cell').forEach(cell => {
+      cell.textContent = '';
+      cell.classList.remove('disabled');
+    });
+  }
+
+
+  boardElem.querySelectorAll('.cell').forEach(cell => {
+    cell.addEventListener('click', handleCellClick);
+  });
+
+  restartBtn.addEventListener('click', restartGame);
+
+  modeSelect.addEventListener('change', () => {
+    mode = modeSelect.value;
+    restartGame();
+  });
+
+
+  statusElem.textContent = `Player ${currentPlayer}'s turn`;
+</script>
+
+</body>
+</html>
